@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puldon API Monitor - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .controls label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .controls select, .controls input {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .controls select:focus, .controls input:focus {
+            border-color: #667eea;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .controls button:hover {
+            background: #5568d3;
+        }
+
+        .controls .auto-refresh {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card .label {
+            color: #999;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card .subtitle {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .stat-card.error .value {
+            color: #e74c3c;
+        }
+
+        .stat-card.success .value {
+            color: #27ae60;
+        }
+
+        .stat-card.warning .value {
+            color: #f39c12;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .table-card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table thead {
+            background: #f8f9fa;
+        }
+
+        table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            font-size: 0.85em;
+            letter-spacing: 1px;
+        }
+
+        table td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            color: #333;
+        }
+
+        table tr:last-child td {
+            border-bottom: none;
+        }
+
+        table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .method-badge {
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .method-get {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .method-post {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .method-put {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .method-delete {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .method-patch {
+            background: #e7d4f5;
+            color: #5a1a7b;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .controls .auto-refresh {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 Puldon API Monitor</h1>
+            <p>Real-time monitoring and analytics for your API</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div>
+                <label for="timeRange">Time Range:</label>
+                <select id="timeRange" onchange="loadData()">
+                    <option value="1">Last Hour</option>
+                    <option value="6">Last 6 Hours</option>
+                    <option value="24" selected>Last 24 Hours</option>
+                    <option value="72">Last 3 Days</option>
+                    <option value="168">Last 7 Days</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="pathFilter">Filter by Path:</label>
+                <input type="text" id="pathFilter" placeholder="/auth, /chat, etc.">
+            </div>
+
+            <button onclick="loadData()">🔄 Refresh</button>
+
+            <div class="auto-refresh">
+                <label>
+                    <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()">
+                    Auto-refresh (30s)
+                </label>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="loading">
+                <div class="spinner"></div>
+                Loading statistics...
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card full-width">
+                <h3>⏱️ Requests Over Time</h3>
+                <canvas id="timelineChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>🔥 Top Endpoints</h3>
+                <canvas id="endpointsChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>🐌 Slowest Endpoints</h3>
+                <canvas id="slowestChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Errors Table -->
+        <div class="table-card">
+            <h3>🚨 Recent Errors</h3>
+            <div id="errorsTable">
+                <div class="loading">Loading errors...</div>
+            </div>
+        </div>
+
+        <!-- Recent Logs Table -->
+        <div class="table-card">
+            <h3>📋 Recent API Calls</h3>
+            <div id="logsTable">
+                <div class="loading">Loading logs...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {};
+        let autoRefreshInterval = null;
+
+        // Load data on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+        });
+
+        async function loadData() {
+            const hours = document.getElementById('timeRange').value;
+            const pathFilter = document.getElementById('pathFilter').value;
+
+            try {
+                // Build query parameters
+                let url = `/monitoring/metrics?hours=${hours}`;
+                if (pathFilter) {
+                    url += `&path_filter=${encodeURIComponent(pathFilter)}`;
+                }
+
+                // Fetch metrics
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch metrics');
+                }
+
+                const data = await response.json();
+
+                // Update stats
+                updateStats(data);
+
+                // Update charts
+                updateCharts(data);
+
+                // Load recent logs
+                await loadRecentLogs();
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+                document.getElementById('statsGrid').innerHTML = `
+                    <div class="error-message">
+                        Failed to load data: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function updateStats(data) {
+            const statsGrid = document.getElementById('statsGrid');
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="label">Total Requests</div>
+                    <div class="value">${data.total_requests.toLocaleString()}</div>
+                    <div class="subtitle">${data.unique_users} unique users</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="label">Avg Response Time</div>
+                    <div class="value">${data.avg_response_time_ms.toFixed(0)}ms</div>
+                    <div class="subtitle">Across all endpoints</div>
+                </div>
+                <div class="stat-card ${data.error_rate > 5 ? 'error' : 'success'}">
+                    <div class="label">Error Rate</div>
+                    <div class="value">${data.error_rate.toFixed(2)}%</div>
+                    <div class="subtitle">${data.error_count} errors</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="label">Requests/Hour</div>
+                    <div class="value">${(data.total_requests / parseInt(document.getElementById('timeRange').value)).toFixed(0)}</div>
+                    <div class="subtitle">Average rate</div>
+                </div>
+            `;
+        }
+
+        function updateCharts(data) {
+            // Timeline Chart
+            updateTimelineChart(data.requests_per_hour);
+
+            // Top Endpoints Chart
+            const topEndpoints = {};
+            Object.entries(data.requests_by_endpoint).slice(0, 10).forEach(([key, value]) => {
+                topEndpoints[key] = value;
+            });
+            updateBarChart('endpointsChart', 'Top Endpoints', topEndpoints);
+
+            // Slowest Endpoints Chart
+            const slowestData = {};
+            data.slowest_endpoints.slice(0, 10).forEach(item => {
+                slowestData[item.path] = item.avg_response_time_ms;
+            });
+            updateBarChart('slowestChart', 'Slowest Endpoints (ms)', slowestData);
+
+            // Errors Table
+            updateErrorsTable(data.recent_errors);
+        }
+
+        function updatePieChart(canvasId, label, data) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+
+            charts[canvasId] = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data),
+                    datasets: [{
+                        label: label,
+                        data: Object.values(data),
+                        backgroundColor: [
+                            '#667eea',
+                            '#764ba2',
+                            '#f093fb',
+                            '#4facfe',
+                            '#43e97b',
+                            '#fa709a',
+                            '#fee140',
+                            '#30cfd0'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateBarChart(canvasId, label, data) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+
+            if (charts[canvasId]) {
+                charts[canvasId].destroy();
+            }
+
+            charts[canvasId] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data).map(k => k.length > 30 ? k.substring(0, 30) + '...' : k),
+                    datasets: [{
+                        label: label,
+                        data: Object.values(data),
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTimelineChart(data) {
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+
+            if (charts['timelineChart']) {
+                charts['timelineChart'].destroy();
+            }
+
+            charts['timelineChart'] = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => new Date(d.hour).toLocaleString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric', 
+                        hour: 'numeric'
+                    })),
+                    datasets: [{
+                        label: 'Requests',
+                        data: data.map(d => d.count),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateErrorsTable(errors) {
+            const container = document.getElementById('errorsTable');
+
+            if (errors.length === 0) {
+                container.innerHTML = '<p style="color: #27ae60; text-align: center; padding: 20px;">✅ No errors in this period!</p>';
+                return;
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Method</th>
+                            <th>Path</th>
+                            <th>Status</th>
+                            <th>Error</th>
+                            <th>User</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            errors.forEach(error => {
+                const time = new Date(error.timestamp).toLocaleString();
+                const statusClass = error.status_code >= 500 ? 'status-error' : 'status-warning';
+                
+                html += `
+                    <tr>
+                        <td>${time}</td>
+                        <td><span class="method-badge method-${error.method.toLowerCase()}">${error.method}</span></td>
+                        <td>${error.path}</td>
+                        <td><span class="status-badge ${statusClass}">${error.status_code}</span></td>
+                        <td>${error.error_message || '-'}</td>
+                        <td>${error.user_id || 'Anonymous'}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        async function loadRecentLogs() {
+            try {
+                const response = await fetch('/monitoring/logs?limit=50');
+                if (!response.ok) {
+                    throw new Error('Failed to fetch logs');
+                }
+
+                const data = await response.json();
+                updateLogsTable(data.logs);
+
+            } catch (error) {
+                console.error('Error loading logs:', error);
+            }
+        }
+
+        function updateLogsTable(logs) {
+            const container = document.getElementById('logsTable');
+
+            if (logs.length === 0) {
+                container.innerHTML = '<p style="text-align: center; padding: 20px; color: #999;">No logs available.</p>';
+                return;
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Method</th>
+                            <th>Path</th>
+                            <th>Status</th>
+                            <th>Response Time</th>
+                            <th>User</th>
+                            <th>IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            logs.forEach(log => {
+                const time = new Date(log.timestamp).toLocaleString();
+                const statusClass = log.status_code >= 400 ? (log.status_code >= 500 ? 'status-error' : 'status-warning') : 'status-success';
+                
+                html += `
+                    <tr>
+                        <td>${time}</td>
+                        <td><span class="method-badge method-${log.method.toLowerCase()}">${log.method}</span></td>
+                        <td>${log.path}</td>
+                        <td><span class="status-badge ${statusClass}">${log.status_code}</span></td>
+                        <td>${log.response_time_ms}ms</td>
+                        <td>${log.user_id || 'Anonymous'}</td>
+                        <td>${log.ip_address || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function toggleAutoRefresh() {
+            const checkbox = document.getElementById('autoRefresh');
+            
+            if (checkbox.checked) {
+                autoRefreshInterval = setInterval(loadData, 30000); // 30 seconds
+            } else {
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>
+
